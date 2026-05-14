@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>디자인 트렌드 피드</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-subtle: #fafafa;
+  --border: #e8e8e8;
+  --text: #111;
+  --text-2: #6b7280;
+  --text-3: #9ca3af;
+  --hover: #f3f3f3;
+  --accent: #111;
+  --note-bg: #fffbeb;
+  --note-border: #fde68a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+
+.sidebar {
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border);
+  padding: 24px 16px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.sidebar h1 {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.sidebar h1:not(:first-child) { margin-top: 20px; }
+.filter-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text);
+  font-family: inherit;
+  margin-bottom: 2px;
+}
+.filter-btn:hover { background: var(--hover); }
+.filter-btn.active { background: #ececec; font-weight: 500; }
+.filter-btn .count { font-size: 12px; color: var(--text-3); }
+
+.tip {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 24px;
+  padding: 10px;
+  background: white;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  line-height: 1.5;
+}
+.tip b { color: var(--text-2); }
+.updated { font-size: 11px; color: var(--text-3); margin-top: 12px; padding: 8px 10px; }
+
+.main { padding: 32px 40px; }
+.toolbar { display: flex; gap: 12px; margin-bottom: 24px; align-items: center; }
+.search {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  background: var(--bg);
+  font-family: inherit;
+}
+.search:focus { outline: none; border-color: #999; }
+.view-toggle { display: flex; gap: 4px; background: var(--bg-subtle); padding: 2px; border-radius: 6px; }
+.view-btn {
+  padding: 6px 12px; border: none; background: transparent; border-radius: 4px;
+  cursor: pointer; font-size: 13px; color: var(--text-2); font-family: inherit;
+}
+.view-btn.active { background: white; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+
+.feed-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+.feed-grid.list { grid-template-columns: 1fr; }
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: white;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.card:hover { border-color: #c0c0c0; box-shadow: 0 4px 12px rgba(0,0,0,0.06); transform: translateY(-1px); }
+.card.has-note { border-color: var(--note-border); }
+
+.feed-grid.list .card { flex-direction: row; align-items: stretch; }
+.feed-grid.list .card-img { width: 200px; flex-shrink: 0; height: auto; min-height: 140px; }
+
+.card-link { text-decoration: none; color: inherit; display: flex; flex-direction: column; flex: 1; }
+.feed-grid.list .card-link { flex-direction: row; flex: 1; }
+
+.card-img {
+  width: 100%; height: 180px;
+  background: var(--bg-subtle);
+  background-size: cover;
+  background-position: center;
+  position: relative;
+  flex-shrink: 0;
+}
+.card-img.empty::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, #f5f5f5 25%, transparent 25%, transparent 75%, #f5f5f5 75%) 0 0/20px 20px,
+              linear-gradient(135deg, #f5f5f5 25%, transparent 25%, transparent 75%, #f5f5f5 75%) 10px 10px/20px 20px;
+}
+
+.card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.card-meta {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; color: var(--text-3);
+}
+.source-badge { font-weight: 500; color: var(--text-2); }
+.card-title { font-size: 15px; font-weight: 500; line-height: 1.4; color: var(--text); }
+.card-snippet {
+  font-size: 13px; color: var(--text-2); line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.note-preview {
+  margin: 0 16px 16px;
+  padding: 10px 12px;
+  background: var(--note-bg);
+  border: 1px solid var(--note-border);
+  border-radius: 6px;
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.5;
+}
+.note-preview-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.note-preview-tag {
+  font-size: 10px;
+  background: rgba(255,255,255,0.7);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: #92400e;
+  font-weight: 500;
+}
+
+.card-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 2;
+}
+.action-btn {
+  background: rgba(255,255,255,0.95);
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  backdrop-filter: blur(4px);
+  font-family: inherit;
+  color: var(--text-2);
+  transition: transform 0.1s;
+}
+.action-btn:hover { transform: scale(1.1); color: var(--text); }
+.action-btn.active { background: #111; color: white; }
+.action-btn.translate-btn { width: auto; padding: 0 10px; font-size: 11px; font-weight: 600; }
+
+.card.translated .card-title,
+.card.translated .card-snippet { color: var(--text); }
+
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+.modal-backdrop.active { display: flex; }
+.modal {
+  background: white;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+}
+.modal h2 { font-size: 16px; margin-bottom: 4px; }
+.modal-subtitle {
+  font-size: 12px; color: var(--text-3);
+  margin-bottom: 16px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tag-section { margin-bottom: 14px; }
+.tag-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: white;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text-2);
+  transition: all 0.1s;
+}
+.tag-chip:hover { border-color: #999; }
+.tag-chip.selected { background: #111; color: white; border-color: #111; }
+.note-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.5;
+}
+.note-textarea:focus { outline: none; border-color: #999; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: white;
+  font-family: inherit;
+}
+.btn:hover { background: var(--hover); }
+.btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+.btn-primary:hover { background: #000; }
+.btn-danger { color: #dc2626; border-color: #fecaca; margin-right: auto; }
+.empty-state { text-align: center; padding: 80px 20px; color: var(--text-3); }
+.empty-state h2 { font-size: 16px; margin-bottom: 8px; color: var(--text-2); font-weight: 500; }
+.empty-state code {
+  background: var(--bg-subtle);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-family: SF Mono, Monaco, monospace;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <h1>매체</h1>
+    <div id="sourceFilters"></div>
+
+    <h1>카테고리</h1>
+    <div id="categoryFilters"></div>
+
+    <h1>북마크</h1>
+    <button class="filter-btn" data-action="bookmark-view">
+      <span>저장한 글</span>
+      <span class="count" id="bookmarkCount">0</span>
+    </button>
+
+    <h1 id="tagSectionHeader" style="display:none;">메모 태그</h1>
+    <div id="tagFilters"></div>
+
+    <div class="tip">
+      💡 <b>사용 팁</b><br>
+      • <b>KO</b>: 한국어 번역<br>
+      • <b>✏️</b>: 메모 + 태그 저장<br>
+      • <b>★</b>: 북마크
+    </div>
+
+    <div class="updated" id="updatedAt"></div>
+  </aside>
+
+  <main class="main">
+    <div class="toolbar">
+      <input type="text" class="search" id="search" placeholder="검색...">
+      <div class="view-toggle">
+        <button class="view-btn active" data-view="grid">그리드</button>
+        <button class="view-btn" data-view="list">리스트</button>
+      </div>
+    </div>
+    <div id="feed"></div>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="noteModal">
+  <div class="modal">
+    <h2>메모 추가</h2>
+    <div class="modal-subtitle" id="noteSubtitle"></div>
+
+    <div class="tag-section">
+      <span class="tag-label">어떤 측면이 끌리나요?</span>
+      <div class="tag-chips" id="tagChips"></div>
+    </div>
+
+    <textarea class="note-textarea" id="noteText" placeholder="한 줄 감상. 예: '뜯었을 때 내부 컬러 대비가 좋음', '엠보싱 깊이가 절제됨', '타이포 위치가 비대칭이라 흥미로움'"></textarea>
+
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="deleteNoteBtn" style="display:none;">메모 삭제</button>
+      <button class="btn" id="cancelNoteBtn">취소</button>
+      <button class="btn btn-primary" id="saveNoteBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<script src="feeds.js"></script>
+<script>
+const TAG_OPTIONS = ['텍스처', '오프닝/구조', '컬러', '타이포', '후가공', '무드/톤', '구성/레이아웃', '기타'];
+
+const STATE = {
+  source: 'all',
+  category: 'all',
+  bookmarkOnly: false,
+  noteTag: 'all',
+  search: '',
+  view: 'grid',
+  bookmarks: JSON.parse(localStorage.getItem('feed-bookmarks') || '[]'),
+  notes: JSON.parse(localStorage.getItem('feed-notes') || '{}'),
+};
+
+let editingNoteLink = null;
+let editingNoteTags = [];
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+function timeAgo(iso) {
+  const d = new Date(iso);
+  const diff = (Date.now() - d) / 1000;
+  if (diff < 60) return '방금';
+  if (diff < 3600) return `${Math.floor(diff/60)}분 전`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}시간 전`;
+  if (diff < 86400 * 7) return `${Math.floor(diff/86400)}일 전`;
+  return d.toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' });
+}
+
+function isBookmarked(link) { return STATE.bookmarks.includes(link); }
+function getNote(link) { return STATE.notes[link]; }
+
+function toggleBookmark(link) {
+  const i = STATE.bookmarks.indexOf(link);
+  if (i >= 0) STATE.bookmarks.splice(i, 1);
+  else STATE.bookmarks.push(link);
+  localStorage.setItem('feed-bookmarks', JSON.stringify(STATE.bookmarks));
+  render();
+}
+
+function toggleBookmarkView() {
+  STATE.bookmarkOnly = !STATE.bookmarkOnly;
+  if (STATE.bookmarkOnly) { STATE.source = 'all'; STATE.category = 'all'; }
+  else { STATE.noteTag = 'all'; }
+  render();
+}
+
+function setSource(s) { STATE.source = s; STATE.bookmarkOnly = false; STATE.noteTag = 'all'; render(); }
+function setCategory(c) { STATE.category = c; STATE.bookmarkOnly = false; STATE.noteTag = 'all'; render(); }
+function setNoteTag(t) { STATE.noteTag = t; render(); }
+function setView(v) {
+  STATE.view = v;
+  document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  render();
+}
+
+function openNoteModal(link) {
+  const items = (window.FEED_DATA?.items) || [];
+  const item = items.find(i => i.link === link);
+  if (!item) return;
+
+  editingNoteLink = link;
+  const existing = getNote(link);
+  editingNoteTags = existing ? [...(existing.tags || [])] : [];
+
+  document.getElementById('noteSubtitle').textContent = item.title;
+  document.getElementById('noteText').value = existing ? existing.text : '';
+  document.getElementById('deleteNoteBtn').style.display = existing ? 'inline-block' : 'none';
+
+  renderTagChips();
+  document.getElementById('noteModal').classList.add('active');
+  setTimeout(() => document.getElementById('noteText').focus(), 100);
+}
+
+function renderTagChips() {
+  const wrap = document.getElementById('tagChips');
+  wrap.innerHTML = TAG_OPTIONS.map(t => `
+    <button class="tag-chip ${editingNoteTags.includes(t) ? 'selected' : ''}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>
+  `).join('');
+}
+
+function saveNote() {
+  const text = document.getElementById('noteText').value.trim();
+  if (!text && editingNoteTags.length === 0) {
+    alert('메모 텍스트나 태그 중 하나는 입력해주세요');
+    return;
+  }
+  STATE.notes[editingNoteLink] = {
+    text: text,
+    tags: editingNoteTags,
+    updated: Date.now(),
+  };
+  if (!isBookmarked(editingNoteLink)) STATE.bookmarks.push(editingNoteLink);
+  localStorage.setItem('feed-notes', JSON.stringify(STATE.notes));
+  localStorage.setItem('feed-bookmarks', JSON.stringify(STATE.bookmarks));
+  closeNoteModal();
+  render();
+}
+
+function deleteNote() {
+  if (!confirm('이 메모를 삭제할까요?')) return;
+  delete STATE.notes[editingNoteLink];
+  localStorage.setItem('feed-notes', JSON.stringify(STATE.notes));
+  closeNoteModal();
+  render();
+}
+
+function closeNoteModal() {
+  document.getElementById('noteModal').classList.remove('active');
+  editingNoteLink = null;
+  editingNoteTags = [];
+}
+
+function translateCard(card) {
+  const titleEl = card.querySelector('.card-title');
+  const snippetEl = card.querySelector('.card-snippet');
+  const btn = card.querySelector('.translate-btn');
+
+  if (card.classList.contains('translated')) {
+    if (titleEl && card.dataset.origTitle) titleEl.textContent = card.dataset.origTitle;
+    if (snippetEl && card.dataset.origSnippet) snippetEl.textContent = card.dataset.origSnippet;
+    card.classList.remove('translated');
+    if (btn) btn.textContent = 'KO';
+    return;
+  }
+
+  if (titleEl) card.dataset.origTitle = titleEl.textContent;
+  if (snippetEl) card.dataset.origSnippet = snippetEl.textContent;
+
+  const translate = async (text) => {
+    if (!text) return '';
+    try {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(text)}`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+      return data[0].map(seg => seg[0]).join('');
+    } catch {
+      return text + ' (번역 실패)';
+    }
+  };
+
+  (async () => {
+    if (btn) btn.textContent = '...';
+    if (titleEl) titleEl.textContent = await translate(card.dataset.origTitle);
+    if (snippetEl) snippetEl.textContent = await translate(card.dataset.origSnippet);
+    card.classList.add('translated');
+    if (btn) btn.textContent = 'EN';
+  })();
+}
+
+function filtered() {
+  const items = (window.FEED_DATA?.items) || [];
+  return items.filter(item => {
+    if (STATE.bookmarkOnly) {
+      if (!isBookmarked(item.link)) return false;
+      if (STATE.noteTag !== 'all') {
+        const note = getNote(item.link);
+        if (!note || !(note.tags || []).includes(STATE.noteTag)) return false;
+      }
+    } else {
+      if (STATE.source !== 'all' && item.source !== STATE.source) return false;
+      if (STATE.category !== 'all' && item.category !== STATE.category) return false;
+    }
+    if (STATE.search) {
+      const s = STATE.search.toLowerCase();
+      const note = getNote(item.link);
+      const noteText = note ? (note.text + ' ' + (note.tags || []).join(' ')) : '';
+      const hay = (item.title + ' ' + item.snippet + ' ' + item.source + ' ' + noteText).toLowerCase();
+      if (!hay.includes(s)) return false;
+    }
+    return true;
+  });
+}
+
+function renderFilters() {
+  const items = (window.FEED_DATA?.items) || [];
+
+  const sourceCounts = {};
+  items.forEach(i => { sourceCounts[i.source] = (sourceCounts[i.source] || 0) + 1; });
+  document.getElementById('sourceFilters').innerHTML = `
+    <button class="filter-btn ${STATE.source==='all' && !STATE.bookmarkOnly ? 'active' : ''}" data-filter="source" data-value="all">
+      <span>전체</span><span class="count">${items.length}</span>
+    </button>
+    ${Object.entries(sourceCounts).sort((a,b)=>b[1]-a[1]).map(([s, c]) => `
+      <button class="filter-btn ${STATE.source===s && !STATE.bookmarkOnly ? 'active' : ''}" data-filter="source" data-value="${escapeHtml(s)}">
+        <span>${escapeHtml(s)}</span><span class="count">${c}</span>
+      </button>
+    `).join('')}
+  `;
+
+  const catCounts = {};
+  items.forEach(i => { catCounts[i.category] = (catCounts[i.category] || 0) + 1; });
+  document.getElementById('categoryFilters').innerHTML = Object.entries(catCounts).sort((a,b)=>b[1]-a[1]).map(([c, n]) => `
+    <button class="filter-btn ${STATE.category===c && !STATE.bookmarkOnly ? 'active' : ''}" data-filter="category" data-value="${escapeHtml(c)}">
+      <span>${escapeHtml(c)}</span><span class="count">${n}</span>
+    </button>
+  `).join('');
+
+  document.getElementById('bookmarkCount').textContent = STATE.bookmarks.length;
+  document.querySelector('[data-action="bookmark-view"]').classList.toggle('active', STATE.bookmarkOnly);
+
+  const tagHeader = document.getElementById('tagSectionHeader');
+  const tagFilters = document.getElementById('tagFilters');
+  if (STATE.bookmarkOnly) {
+    const tagCounts = {};
+    STATE.bookmarks.forEach(link => {
+      const note = STATE.notes[link];
+      if (note && note.tags) note.tags.forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; });
+    });
+    const entries = Object.entries(tagCounts).sort((a,b) => b[1]-a[1]);
+    if (entries.length > 0) {
+      tagHeader.style.display = 'block';
+      tagFilters.innerHTML = `
+        <button class="filter-btn ${STATE.noteTag==='all' ? 'active' : ''}" data-filter="notetag" data-value="all">
+          <span>전체</span><span class="count">${STATE.bookmarks.length}</span>
+        </button>
+        ${entries.map(([t, c]) => `
+          <button class="filter-btn ${STATE.noteTag===t ? 'active' : ''}" data-filter="notetag" data-value="${escapeHtml(t)}">
+            <span>${escapeHtml(t)}</span><span class="count">${c}</span>
+          </button>
+        `).join('')}
+      `;
+    } else {
+      tagHeader.style.display = 'none';
+      tagFilters.innerHTML = '';
+    }
+  } else {
+    tagHeader.style.display = 'none';
+    tagFilters.innerHTML = '';
+  }
+
+  const updated = window.FEED_DATA?.updatedAt;
+  if (updated) document.getElementById('updatedAt').textContent = `업데이트: ${timeAgo(updated)}`;
+}
+
+function render() {
+  renderFilters();
+  const feed = document.getElementById('feed');
+
+  if (!window.FEED_DATA) {
+    feed.innerHTML = `
+      <div class="empty-state">
+        <h2>데이터가 없어요</h2>
+        <p>터미널에서 <code>npm run fetch</code> 를 먼저 실행하세요.</p>
+      </div>`;
+    return;
+  }
+
+  const items = filtered();
+  if (items.length === 0) {
+    feed.innerHTML = `<div class="empty-state"><h2>결과 없음</h2><p>필터나 검색어를 바꿔보세요.</p></div>`;
+    return;
+  }
+
+  feed.className = `feed-grid ${STATE.view === 'list' ? 'list' : ''}`;
+  feed.innerHTML = items.map(item => {
+    const note = getNote(item.link);
+    return `
+    <div class="card ${note ? 'has-note' : ''}" data-link="${escapeHtml(item.link)}">
+      <a class="card-link" href="${escapeHtml(item.link)}" target="_blank" rel="noopener">
+        <div class="card-img ${item.image ? '' : 'empty'}" ${item.image ? `style="background-image:url('${escapeHtml(item.image)}')"` : ''}></div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="source-badge">${escapeHtml(item.source)}</span>
+            <span>${timeAgo(item.date)}</span>
+          </div>
+          <div class="card-title">${escapeHtml(item.title)}</div>
+          ${item.snippet ? `<div class="card-snippet">${escapeHtml(item.snippet)}</div>` : ''}
+        </div>
+      </a>
+      ${note ? `
+        <div class="note-preview">
+          ${note.text ? escapeHtml(note.text) : ''}
+          ${note.tags && note.tags.length ? `
+            <div class="note-preview-tags">
+              ${note.tags.map(t => `<span class="note-preview-tag">${escapeHtml(t)}</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+      <div class="card-actions">
+        <button class="action-btn translate-btn" data-action="translate" title="한국어 번역">KO</button>
+        <button class="action-btn ${note ? 'active' : ''}" data-action="note" title="메모 작성">✏️</button>
+        <button class="action-btn ${isBookmarked(item.link) ? 'active' : ''}" data-action="bookmark" title="북마크">${isBookmarked(item.link) ? '★' : '☆'}</button>
+      </div>
+    </div>
+    `;
+  }).join('');
+}
+
+// === 이벤트 위임 ===
+// 사이드바
+document.querySelector('.sidebar').addEventListener('click', e => {
+  const filterBtn = e.target.closest('[data-filter]');
+  if (filterBtn) {
+    const type = filterBtn.dataset.filter;
+    const value = filterBtn.dataset.value;
+    if (type === 'source') setSource(value);
+    if (type === 'category') setCategory(value);
+    if (type === 'notetag') setNoteTag(value);
+    return;
+  }
+  const actionBtn = e.target.closest('[data-action="bookmark-view"]');
+  if (actionBtn) toggleBookmarkView();
+});
+
+// 뷰 토글
+document.querySelectorAll('.view-btn').forEach(btn => {
+  btn.addEventListener('click', () => setView(btn.dataset.view));
+});
+
+// 검색
+document.getElementById('search').addEventListener('input', e => {
+  STATE.search = e.target.value;
+  render();
+});
+
+// 피드 카드 액션 (위임)
+document.getElementById('feed').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const card = btn.closest('.card');
+  if (!card) return;
+  const link = card.dataset.link;
+  const action = btn.dataset.action;
+  if (action === 'translate') translateCard(card);
+  else if (action === 'note') openNoteModal(link);
+  else if (action === 'bookmark') toggleBookmark(link);
+});
+
+// 모달 - 태그 칩 클릭
+document.getElementById('tagChips').addEventListener('click', e => {
+  const chip = e.target.closest('[data-tag]');
+  if (!chip) return;
+  const tag = chip.dataset.tag;
+  const i = editingNoteTags.indexOf(tag);
+  if (i >= 0) editingNoteTags.splice(i, 1);
+  else editingNoteTags.push(tag);
+  renderTagChips();
+});
+
+// 모달 버튼
+document.getElementById('saveNoteBtn').addEventListener('click', saveNote);
+document.getElementById('cancelNoteBtn').addEventListener('click', closeNoteModal);
+document.getElementById('deleteNoteBtn').addEventListener('click', deleteNote);
+document.getElementById('noteModal').addEventListener('click', e => {
+  if (e.target.id === 'noteModal') closeNoteModal();
+});
+
+// 단축키
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeNoteModal();
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && document.getElementById('noteModal').classList.contains('active')) {
+    saveNote();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

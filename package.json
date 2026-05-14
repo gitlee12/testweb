@@ -1,0 +1,12 @@
+{
+  "name": "design-trend-feed",
+  "version": "0.1.1",
+  "type": "module",
+  "description": "디자인 트렌드 RSS 어그리게이터",
+  "scripts": {
+    "fetch": "node fetch.js"
+  },
+  "dependencies": {
+    "rss-parser": "^3.13.0"
+  }
+}
